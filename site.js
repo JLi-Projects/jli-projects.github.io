@@ -1,0 +1,104 @@
+'use strict';
+
+const sections = Array.from(document.querySelectorAll('main > section'));
+const navigation = document.querySelectorAll('nav a');
+const header = document.querySelector('header');
+function highlightSection() {
+  const offset = header.offsetHeight + 46;
+  const bottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+  let section = sections[0];
+  for (const item of sections) {
+    if (item.getBoundingClientRect().top <= offset || bottom) section = item;
+  }
+  for (const link of navigation) {
+    if (link.hash === '#' + section.id) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('scroll', highlightSection, {passive: true});
+window.addEventListener('resize', highlightSection);
+highlightSection();
+
+const references = {
+  li2026: `@article{li2026quantization,
+  author = {Li, James and Leong, Philip H. W. and Chaffey, Thomas},
+  title = {Quantization Robustness of Monotone Operator Equilibrium Networks},
+  journal = {IEEE Control Systems Letters},
+  year = {2026},
+  volume = {10},
+  pages = {1651--1656},
+  doi = {10.1109/LCSYS.2026.3703783}
+}`,
+  parkinson2025: `@article{parkinson2025venus,
+  author = {Parkinson, C. D. and Bougher, S. W. and Mills, F. P. and Yung, Y. L. and Brecht, A. and Li, J. and Hu, R. and Gronoff, G.},
+  title = {{Venus} as an Exoplanet: {I}. An Initial Exploration of the {3-D} Energy Balance for a {CO$_2$}-Rich Exoplanetary Atmosphere Around the {M}-Dwarf Star {GJ 436}},
+  journal = {Journal of Geophysical Research: Planets},
+  year = {2025},
+  volume = {130},
+  number = {10},
+  pages = {e2024JE008540},
+  doi = {10.1029/2024JE008540}
+}`
+};
+
+const citation = document.querySelector('#citation');
+const bib = document.querySelector('#citation-text');
+const statusMessage = document.querySelector('#copy-status');
+const download = document.querySelector('#save-bib');
+for (const button of document.querySelectorAll('[data-cite]')) {
+  button.addEventListener('click', () => {
+    const key = button.dataset.cite;
+    statusMessage.textContent = '';
+    bib.textContent = references[key];
+    download.href = 'data:application/x-bibtex;charset=utf-8,' + encodeURIComponent(bib.textContent + '\n');
+    download.download = key + '.bib';
+    citation.showModal();
+  });
+}
+document.querySelector('#copy-bib').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(bib.textContent);
+    statusMessage.textContent = 'Copied';
+  } catch {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(bib);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    statusMessage.textContent = 'Citation selected. Use your device’s Copy command.';
+  }
+});
+
+const demo = document.querySelector('#quantisation');
+const slider = document.querySelector('#bits');
+const levels = document.querySelector('#levels');
+const knot = document.querySelector('#knot');
+function setPrecision() {
+  const bits = slider.valueAsNumber;
+  const values = (2 ** bits).toLocaleString('en-GB');
+  levels.value = bits + ' bits · ' + values + ' values';
+  slider.setAttribute('aria-valuetext', bits + ' bits per coordinate, ' + values + ' possible values');
+  knot.alt = 'Trefoil knot at ' + bits + ' bits per coordinate';
+  knot.src = 'assets/knot-' + bits + '.webp';
+}
+slider.addEventListener('input', setPrecision);
+for (const button of document.querySelectorAll('.knot-open')) {
+  button.addEventListener('click', () => {
+    slider.value = 12;
+    setPrecision();
+    demo.showModal();
+    slider.focus({preventScroll: true});
+    // Only fetch extra views when someone opens the illustration.
+    for (let bits = 11; bits >= 3; bits--) {
+      new Image().src = 'assets/knot-' + bits + '.webp';
+    }
+  });
+}
+for (const modal of document.querySelectorAll('dialog')) {
+  modal.addEventListener('click', event => {
+    if (event.target !== modal) return;
+    const box = modal.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) modal.close();
+  });
+}
